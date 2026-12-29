@@ -27,7 +27,8 @@ to `.env.local` and editing `VITE_API_BASE_URL`.
 ## Run the UI in KIND
 
 These instructions use KIND cluster `dev` through Kubernetes context `kind-dev`.
-The C# API and its namespace `csharp-app` must already be deployed.
+The C# API and UI are deployed in the shared `testapp1` namespace. Deploy the
+API first.
 
 1. Build and load the UI image:
 
@@ -40,17 +41,17 @@ The C# API and its namespace `csharp-app` must already be deployed.
 
    ```sh
    kubectl --context kind-dev apply -f k8s/ui.yaml
-   kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app-ui
+   kubectl --context kind-dev -n testapp1 rollout status deployment/testapp1-ui
    ```
 
 3. In separate terminals, forward the API and UI ports:
 
    ```sh
-   kubectl --context kind-dev -n csharp-app port-forward service/csharp-app 18081:80
+   kubectl --context kind-dev -n testapp1 port-forward service/testapp1-api 18081:80
    ```
 
    ```sh
-   kubectl --context kind-dev -n csharp-app port-forward service/csharp-app-ui 18080:80
+   kubectl --context kind-dev -n testapp1 port-forward service/testapp1-ui 18080:80
    ```
 
 4. Open <http://localhost:18080>.
@@ -61,9 +62,9 @@ deployment:
 ```sh
 docker build -t csharp-app-ui:dev --build-arg VITE_API_BASE_URL=http://localhost:18081 .
 kind load docker-image csharp-app-ui:dev --name dev
-kubectl --context kind-dev -n csharp-app rollout restart deployment/csharp-app-ui
-kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app-ui
+kubectl --context kind-dev -n testapp1 rollout restart deployment/testapp1-ui
+kubectl --context kind-dev -n testapp1 rollout status deployment/testapp1-ui
 ```
 
-The UI deployment and service are defined in [k8s/ui.yaml](k8s/ui.yaml). The
-namespace is created by the API repository's Kubernetes manifest.
+The UI deployment and service are defined in [k8s/ui.yaml](k8s/ui.yaml), which
+also declares the shared `testapp1` namespace.
