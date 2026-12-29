@@ -68,3 +68,9 @@ kubectl --context kind-dev -n testapp1 rollout status deployment/testapp1-ui
 
 The UI deployment and service are defined in [k8s/ui.yaml](k8s/ui.yaml), which
 also declares the shared `testapp1` namespace.
+
+### Test the API
+
+`printf '%s\0' ghjeffe bad_user |
+xargs -0 -n1 sh -c \
+'curl --get --data-urlencode "name=$1" http://localhost:18081/api/greeting`
