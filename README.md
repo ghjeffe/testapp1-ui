@@ -4,6 +4,71 @@ A small React and TypeScript frontend for the C# Greeting API. This project is
 kept in its own repository so the UI and API can be changed and deployed
 separately.
 
+## Run a local OIDC provider
+
+The local learning setup uses Keycloak in development mode. It is bound to
+`localhost` over HTTP and is not suitable for production.
+
+Create a local-only admin password file and start Keycloak:
+
+```sh
+cp .env.keycloak.example .env.keycloak
+# Edit .env.keycloak and replace the example password with a local-only password.
+docker compose --env-file .env.keycloak up -d
+```
+
+Keycloak imports the `testapp1` realm from `keycloak/realm` on first startup.
+The OIDC discovery document is available at
+<http://localhost:8080/realms/testapp1/.well-known/openid-configuration>, and
+the admin console is at <http://localhost:8080/admin>. The realm is intentionally
+minimal; configure its client, roles, and test users in the follow-up OIDC setup
+issues.
+
+Use either the Compose or KIND setup at a time; both use host port `8080`.
+
+To stop Keycloak while preserving its local data:
+
+```sh
+docker compose --env-file .env.keycloak down
+```
+
+To discard the local Keycloak database and start over, remove the named
+`keycloak_data` volume with `docker compose --env-file .env.keycloak down -v`.
+Never use this setup or its HTTP endpoint for production.
+
+### Run Keycloak in kind-dev
+
+The Keycloak Deployment and Service can also run in the existing `kind-dev`
+cluster. This setup uses the same local issuer URL as Compose. Keep the
+port-forward running while using the browser-based sign-in flow:
+
+```sh
+kubectl --context kind-dev create namespace testapp1 --dry-run=client -o yaml |
+  kubectl --context kind-dev apply -f -
+
+kubectl --context kind-dev -n testapp1 create secret generic keycloak-admin \
+  --from-env-file=.env.keycloak --dry-run=client -o yaml |
+  kubectl --context kind-dev apply -f -
+
+kubectl --context kind-dev -n testapp1 create configmap keycloak-realm \
+  --from-file=keycloak/realm/testapp1-realm.json \
+  --dry-run=client -o yaml |
+  kubectl --context kind-dev apply -f -
+
+kubectl --context kind-dev apply -f k8s/keycloak.yaml
+kubectl --context kind-dev -n testapp1 rollout status deployment/keycloak
+kubectl --context kind-dev -n testapp1 port-forward service/keycloak 8080:8080
+```
+
+Open <http://localhost:8080/realms/testapp1/.well-known/openid-configuration>
+to verify discovery. The Keycloak issuer remains `http://localhost:8080` for
+browser redirects. A backend running inside the cluster should fetch discovery
+and signing keys through
+`http://keycloak.testapp1.svc.cluster.local:8080/realms/testapp1/.well-known/openid-configuration`
+and validate tokens against the public issuer. The deployment enables Keycloak's
+dynamic backchannel URLs for this split path. The API OIDC configuration is
+handled by Issue #1.
+
 ## Run the UI locally
 
 Start the C# API in its repository with:

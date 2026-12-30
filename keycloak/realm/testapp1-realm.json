@@ -1,0 +1,7 @@
+{
+  "realm": "testapp1",
+  "displayName": "TestApp1 OIDC Learning",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false
+}
